@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="2048">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="24" x2="456" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#342b23" />
+      <stop offset="0.6" stop-color="#211c17" />
+      <stop offset="1" stop-color="#17130f" />
+    </linearGradient>
+    <linearGradient id="tile" x1="120" y1="82" x2="396" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff9ed" />
+      <stop offset="1" stop-color="#e9dcc7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="376" y1="120" x2="430" y2="174" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f08955" />
+      <stop offset="1" stop-color="#d64a1f" />
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M54 0H0V54" fill="none" stroke="#fff8eb" stroke-opacity=".055" stroke-width="1.5" />
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000" flood-opacity=".45" />
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect width="512" height="512" rx="112" fill="url(#grid)" />
+
+  <circle cx="71" cy="71" r="7" fill="#e8b64a" />
+  <circle cx="441" cy="71" r="7" fill="#e8b64a" opacity=".45" />
+  <circle cx="71" cy="441" r="7" fill="#d9572c" opacity=".55" />
+  <circle cx="441" cy="441" r="7" fill="#d9572c" />
+
+  <rect x="76" y="76" width="360" height="360" rx="82" fill="url(#tile)" filter="url(#shadow)" />
+  <rect x="76.75" y="76.75" width="358.5" height="358.5" rx="81.25" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" />
+
+  <text
+    x="252"
+    y="307"
+    fill="#241e18"
+    font-family="Arial Black, Helvetica Neue, Arial, sans-serif"
+    font-size="132"
+    font-weight="900"
+    letter-spacing="-7"
+    text-anchor="middle"
+    textLength="310"
+    lengthAdjust="spacingAndGlyphs"
+  >2048</text>
+
+  <rect x="368" y="110" width="44" height="44" rx="14" fill="url(#accent)" />
+  <path d="M381 132h18M390 123v18" stroke="#fff7e8" stroke-width="4.5" stroke-linecap="round" />
+</svg>

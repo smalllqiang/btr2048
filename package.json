@@ -1,0 +1,14 @@
+{
+  "name": "btr2048",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A polished, installable 2048 PWA with configurable board dimensions.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
