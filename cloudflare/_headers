@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=300
+
+/sw.js
+  Cache-Control: no-cache

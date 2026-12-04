@@ -1,8 +1,10 @@
 # 2048 · 合并方块
 
-一个可直接安装、离线可玩的 2048 PWA。原生 HTML / CSS / JavaScript 实现，没有构建步骤，也没有运行时依赖。
+一个可直接安装、离线可玩的 2048 PWA。原生 HTML / CSS / JavaScript 实现，没有前端框架或运行时依赖。
 
 ![桌面端界面](screenshots/wide.png)
+
+线上地址：<https://2048.game.slq.moe>
 
 ## 功能
 
@@ -25,13 +27,10 @@ npm start
 
 打开 <http://127.0.0.1:4173>。
 
-也可以用任意静态文件服务器托管项目根目录，例如：
+`npm start` 会先执行 `npm run build`，再启动只服务 `dist/` 的零依赖本地服务器。
 
-```bash
-python3 -m http.server 4173
-```
-
-> Service Worker 只在 `localhost` 或 HTTPS 下生效。部署到线上时，请使用支持 HTTPS 的静态托管。
+> 不要直接用 `python3 -m http.server` 把**项目根目录**作为静态目录启动：根目录包含
+> Wrangler 凭据、测试和开发工具。需要静态服务器时，请指向 `dist/`。
 
 ### 安装到桌面
 
@@ -82,14 +81,72 @@ npm test
 ├── sw.js                   # Service Worker 离线缓存
 ├── icons/                  # 应用图标（含 maskable）
 ├── screenshots/            # 安装界面截图
-└── server.mjs              # 零依赖本地静态服务器
+├── cloudflare/
+│   └── _headers            # Cloudflare 静态资源响应头
+├── scripts/
+│   ├── build-static.mjs    # 生成 dist/ 静态产物
+│   └── wrangler.mjs        # 使用仓库内配置目录运行 Wrangler
+├── wrangler.jsonc          # Cloudflare Workers 配置
+└── server.mjs              # 仅服务 dist/ 的零依赖本地静态服务器
 ```
 
-## 部署
+## 部署到 Cloudflare Workers
 
-将项目文件原样上传到静态托管即可，不需要构建。`manifest.webmanifest`、Service Worker 与所有资源路径均为相对路径，因此也支持部署在子目录（如 GitHub Pages 的项目路径）下。
+项目使用 Workers Static Assets 托管，部署目标为自定义域名
+`2048.game.slq.moe`。静态产物会生成到 `dist/`，不会被提交到 Git。
 
-修改前端资源后，请同步提升 `sw.js` 中的 `CACHE_NAME` 版本，让已安装用户拿到新缓存。
+### 首次部署
+
+需要 Node.js 20+、一个已激活的 Cloudflare Zone，以及拥有 Workers 权限的
+Cloudflare 账户。
+
+```bash
+npm ci
+npm run cf:whoami   # 检查登录状态
+npm run cf:login    # 在浏览器中完成 Cloudflare 授权
+npm run cf:deploy   # 构建 dist/ 并部署
+```
+
+`cf:login` 通过 `scripts/wrangler.mjs` 运行，授权信息与日志会保存在
+`.wrangler-home/`（已加入 `.gitignore`），不会写入系统全局目录。
+
+部署成功后，`wrangler.jsonc` 中声明了 Custom Domain，Cloudflare 会自动创建
+DNS 记录并签发 HTTPS 证书。首次部署完成后，打开
+<https://2048.game.slq.moe> 验证。
+
+如果只做配置校验、不实际部署：
+
+```bash
+npm run cf:dry-run
+```
+
+在本地使用真实 Workers runtime 预览静态资源与响应头：
+
+```bash
+npm run cf:dev
+# http://127.0.0.1:8787
+```
+
+### 发布新版本
+
+1. 修改前端文件。
+2. 同步提升 `sw.js` 中的 `CACHE_NAME`（当前为 `btr2048-v2`）。
+3. 执行 `npm run cf:deploy`。
+
+> `dist/` 是生成产物，不要手动修改或提交。所有修改都应发生在源文件中。
+
+### CI 部署
+
+Cloudflare 提供的 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID` 环境变量
+可以被 Wrangler 直接读取。CI 中执行 `npm ci && npm run cf:deploy` 即可，无需
+交互式登录。API Token 至少需要 Workers Scripts 的编辑权限，并只存放在 CI
+Secret 中。
+
+### 其他静态托管
+
+`npm run build` 生成的 `dist/` 也可以上传到任意静态托管。项目内所有资源路径
+均为相对路径，支持部署在子目录；但 Service Worker 应位于站点根路径或对应的
+子路径 scope 下。
 
 ## 浏览器支持
 

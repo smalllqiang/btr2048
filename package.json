@@ -5,10 +5,19 @@
   "type": "module",
   "description": "A polished, installable 2048 PWA with configurable board dimensions.",
   "scripts": {
-    "start": "node server.mjs",
-    "test": "node --test"
+    "start": "npm run build && node server.mjs",
+    "test": "node --test",
+    "build": "node scripts/build-static.mjs",
+    "cf:whoami": "node scripts/wrangler.mjs whoami",
+    "cf:login": "node scripts/wrangler.mjs login",
+    "cf:dev": "npm run build && node scripts/wrangler.mjs dev",
+    "cf:dry-run": "npm run build && node scripts/wrangler.mjs deploy --dry-run",
+    "cf:deploy": "npm run build && node scripts/wrangler.mjs deploy"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
   }
 }

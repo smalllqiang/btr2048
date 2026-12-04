@@ -4,7 +4,9 @@ import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)));
+// Only serve the generated static artifact. Never expose the repository root,
+// which contains local Cloudflare credentials and development tooling.
+const ROOT = resolve(fileURLToPath(new URL("./dist/", import.meta.url)));
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -69,5 +71,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`2048 is running at http://${HOST}:${PORT}`);
+  console.log(`2048 preview is running at http://${HOST}:${PORT} (serving ./dist)`);
 });

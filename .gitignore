@@ -3,3 +3,14 @@ node_modules/
 *.log
 .screens/
 .chrome-profile/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+.wrangler-home/
+.wrangler-dry/
+.npm-cache/
+.npm-logs/
+.chrome-*/
+.screens*/

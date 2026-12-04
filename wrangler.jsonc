@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "btr2048",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [
+    {
+      "pattern": "2048.game.slq.moe",
+      "custom_domain": true
+    }
+  ]
+}
