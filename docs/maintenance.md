@@ -54,7 +54,7 @@ UI、Service Worker 和 Cloudflare 行为不在这组单元测试内，发布前
 2. 如果改动会影响前端缓存内容，提升 `sw.js` 中的 `CACHE_NAME`。
 3. 执行 `npm test`。
 4. 执行 `npm run cf:dry-run` 检查构建和 Wrangler 配置。
-5. 本地执行 `npm start`，至少验证一次开始游戏、移动和刷新恢复。
+5. 本地执行 `npm start`，至少验证一次开始游戏、移动、刷新恢复和明暗主题切换。
 6. 提交 Git（建议），保证线上版本能对应到代码版本。
 7. 执行 `npm run cf:deploy`。
 8. 按“线上验证”检查自定义域名和 PWA。

@@ -14,6 +14,11 @@ const STORAGE_PREFIX = "btr2048.v1";
 const SAVE_KEY = `${STORAGE_PREFIX}.save`;
 const LAST_SIZE_KEY = `${STORAGE_PREFIX}.last-size`;
 const SPAWN_DISTRIBUTION_KEY = `${STORAGE_PREFIX}.spawn-distribution`;
+const THEME_KEY = `${STORAGE_PREFIX}.theme`;
+const THEME_COLORS = {
+  light: "#f4eee3",
+  dark: "#14100c",
+};
 const bestKey = (rows, cols, distribution) => {
   const id = normalizeSpawnDistribution(distribution);
   const base = `${STORAGE_PREFIX}.best.${rows}x${cols}`;
@@ -60,6 +65,8 @@ const els = {
   boardButton: document.querySelector("#board-button"),
   boardButtonLabel: document.querySelector("#board-button-label"),
   helpButton: document.querySelector("#help-button"),
+  themeToggle: document.querySelector("#theme-toggle"),
+  themeColorMeta: document.querySelector('meta[name="theme-color"]'),
   installButton: document.querySelector("#install-button"),
   announcer: document.querySelector("#announcer"),
   toast: document.querySelector("#toast"),
@@ -110,6 +117,7 @@ const state = {
 };
 
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const prefersDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 let setupMode = "initial";
 let gameOverTimer = 0;
 let fitFrame = 0;
@@ -124,6 +132,7 @@ init();
    -------------------------------------------------------------------------- */
 
 function init() {
+  initTheme();
   const lastSize = readLastSize();
   state.rows = lastSize.rows;
   state.cols = lastSize.cols;
@@ -274,6 +283,46 @@ function restoreGame() {
   }
 
   return true;
+}
+
+/* --------------------------------------------------------------------------
+   Theme
+   -------------------------------------------------------------------------- */
+
+function readStoredTheme() {
+  const value = storageGet(THEME_KEY);
+  return value === "light" || value === "dark" ? value : null;
+}
+
+function currentTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function applyTheme(theme, { persist = false } = {}) {
+  const next = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  els.themeColorMeta?.setAttribute("content", THEME_COLORS[next]);
+
+  if (els.themeToggle) {
+    const isDark = next === "dark";
+    const label = isDark ? "切换到日间模式" : "切换到夜间模式";
+    els.themeToggle.setAttribute("aria-pressed", String(isDark));
+    els.themeToggle.setAttribute("aria-label", label);
+    els.themeToggle.title = label;
+  }
+
+  if (persist) storageSet(THEME_KEY, next);
+}
+
+function initTheme() {
+  const stored = readStoredTheme();
+  applyTheme(stored ?? (prefersDarkTheme.matches ? "dark" : "light"));
+
+  // Until the player picks a theme explicitly, keep following the system.
+  prefersDarkTheme.addEventListener("change", (event) => {
+    if (readStoredTheme()) return;
+    applyTheme(event.matches ? "dark" : "light");
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -845,6 +894,12 @@ function bindEvents() {
   els.boardButton.addEventListener("click", () => {
     if (state.busy) return;
     openSetupDialog("settings");
+  });
+
+  els.themeToggle.addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    applyTheme(next, { persist: true });
+    announce(next === "dark" ? "已切换到夜间模式" : "已切换到日间模式");
   });
 
   els.helpButton.addEventListener("click", () => {

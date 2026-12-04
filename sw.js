@@ -1,4 +1,4 @@
-const CACHE_NAME = "btr2048-v3";
+const CACHE_NAME = "btr2048-v4";
 
 const APP_SHELL = [
   "./",

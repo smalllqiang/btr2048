@@ -12,7 +12,31 @@
       content="经典 2048 数字合并游戏。自由选择棋盘尺寸与新方块分布，滑动合并相同数字，把最高分留在这台设备上。支持安装与离线游玩。"
     />
     <meta name="theme-color" content="#f4eee3" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* Apply the saved theme before first paint to avoid a light flash. */
+      (() => {
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        let saved = null;
+        try {
+          /* Keep the key in sync with THEME_KEY in js/app.js. */
+          saved = localStorage.getItem("btr2048.v1.theme");
+        } catch {
+          saved = null;
+        }
+        const theme =
+          saved === "light" || saved === "dark"
+            ? saved
+            : prefersDark
+              ? "dark"
+              : "light";
+        document.documentElement.dataset.theme = theme;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === "dark" ? "#14100c" : "#f4eee3";
+      })();
+    </script>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
@@ -49,6 +73,33 @@
               />
             </svg>
             安装应用
+          </button>
+          <button
+            class="icon-button theme-toggle"
+            id="theme-toggle"
+            type="button"
+            aria-label="切换到夜间模式"
+            aria-pressed="false"
+          >
+            <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M20.4 14.3A8.3 8.3 0 0 1 9.7 3.6 8.5 8.5 0 1 0 20.4 14.3Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
           </button>
           <button
             class="icon-button"

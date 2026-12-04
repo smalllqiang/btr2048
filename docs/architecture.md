@@ -17,9 +17,9 @@ Wrangler 配置。
 | 位置 | 职责 |
 | --- | --- |
 | [`js/engine.js`](../js/engine.js) | 纯游戏逻辑：棋盘、移动、合并、计分、生成方块、结束判定。无 DOM、无存储。 |
-| [`js/app.js`](../js/app.js) | 页面状态、DOM 渲染、键盘/滑动输入、动画、`localStorage`、弹窗与安装入口。 |
-| [`index.html`](../index.html) | 页面骨架、设置/帮助/结算弹窗、可访问性标记。 |
-| [`styles.css`](../styles.css) | 视觉系统、方块配色、动画、响应式布局、减弱动效适配。 |
+| [`js/app.js`](../js/app.js) | 页面状态、DOM 渲染、键盘/滑动输入、动画、`localStorage`、主题切换、弹窗与安装入口。 |
+| [`index.html`](../index.html) | 页面骨架、设置/帮助/结算弹窗、可访问性标记、首屏主题初始化。 |
+| [`styles.css`](../styles.css) | 明暗两套颜色变量、视觉系统、方块配色、动画、响应式布局、减弱动效适配。 |
 | [`sw.js`](../sw.js) | 离线缓存、导航回退、缓存版本管理。 |
 | [`manifest.webmanifest`](../manifest.webmanifest) | PWA 名称、图标、启动路径、主题色和安装截图。 |
 | [`scripts/build-static.mjs`](../scripts/build-static.mjs) | 把允许公开的静态文件复制到 `dist/`。 |
@@ -75,6 +75,21 @@ Wrangler 配置。
 - 弹窗使用原生 `<dialog>`，设置、帮助和结算共享同一套焦点管理。
 - `prefers-reduced-motion` 开启时跳过滑行动画和大部分装饰动画。
 
+## 颜色主题
+
+配色由 `styles.css` 顶部的语义变量集中管理：`:root` 是日间主题，
+`[data-theme="dark"]` 覆盖为夜间主题。组件只引用 `--bg`、`--paper`、`--ink`、
+`--surface`、`--inverse-bg` 这类语义变量，不再各自写死颜色。棋盘和方块始终保持
+深色背景与暖色方块，因此两套主题共用同一组方块配色。
+
+主题状态：
+
+- 未手动选择时跟随系统 `prefers-color-scheme`，系统切换时会实时更新。
+- 顶部按钮手动切换后写入 `localStorage`，之后不再跟随系统。
+- `index.html` 头部内联脚本在样式表加载前恢复主题，避免夜间用户看到浅色闪屏；
+  `js/app.js` 负责切换按钮、`<meta name="theme-color">` 和 `color-scheme` 同步。
+- 主题只是界面偏好，不写入对局存档，也不影响游戏规则和最高分。
+
 ## PWA 与离线策略
 
 `manifest.webmanifest` 使用相对路径，生产环境部署在
@@ -102,6 +117,7 @@ Service Worker 行为：
 | `btr2048.v1.save` | 当前对局：尺寸、分布、棋盘、分数、是否结束、是否已达成 2048、步数 |
 | `btr2048.v1.last-size` | 上次使用的棋盘尺寸 |
 | `btr2048.v1.spawn-distribution` | 上次使用的新方块分布 |
+| `btr2048.v1.theme` | 手动选择的主题：`light` 或 `dark`；没有该键时跟随系统 |
 
 默认 `inverse` 分布沿用旧版最高分键，已有记录升级后不会丢失；其他分布使用带
 分布后缀的独立键。存档会校验版本、尺寸、棋盘形状和方块值。无效或过期的存档会被
