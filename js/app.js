@@ -1,17 +1,24 @@
 import {
+  DEFAULT_SPAWN_DISTRIBUTION,
   clampDimension,
   createEmptyBoard,
   getMaxTile,
   isGameOver,
   isValidBoard,
   move,
+  normalizeSpawnDistribution,
   spawnTile,
 } from "./engine.js";
 
 const STORAGE_PREFIX = "btr2048.v1";
 const SAVE_KEY = `${STORAGE_PREFIX}.save`;
 const LAST_SIZE_KEY = `${STORAGE_PREFIX}.last-size`;
-const bestKey = (rows, cols) => `${STORAGE_PREFIX}.best.${rows}x${cols}`;
+const SPAWN_DISTRIBUTION_KEY = `${STORAGE_PREFIX}.spawn-distribution`;
+const bestKey = (rows, cols, distribution) => {
+  const id = normalizeSpawnDistribution(distribution);
+  const base = `${STORAGE_PREFIX}.best.${rows}x${cols}`;
+  return id === DEFAULT_SPAWN_DISTRIBUTION ? base : `${base}.${id}`;
+};
 const SAVE_VERSION = 1;
 
 const numberFormatter = new Intl.NumberFormat("zh-CN");
@@ -24,6 +31,16 @@ const directionLabels = {
   right: "右",
 };
 
+const spawnDistributionNames = {
+  inverse: "按 1/大小加权",
+  "mostly-two": "90% 2 / 10% 4",
+};
+
+const spawnDistributionShortNames = {
+  inverse: "1/大小",
+  "mostly-two": "90/10",
+};
+
 const els = {
   board: document.querySelector("#board"),
   boardShell: document.querySelector("#board-shell"),
@@ -33,6 +50,7 @@ const els = {
   boardFooter: document.querySelector(".board-footer"),
   boardStatus: document.querySelector("#board-status"),
   sizePill: document.querySelector("#size-pill"),
+  spawnLabel: document.querySelector("#spawn-label"),
   scoreValue: document.querySelector("#score-value"),
   scoreGainLayer: document.querySelector("#score-gain-layer"),
   bestCard: document.querySelector("#best-card"),
@@ -58,6 +76,9 @@ const els = {
   setupBestValue: document.querySelector("#setup-best-value"),
   presetChips: Array.from(document.querySelectorAll("[data-preset]")),
   stepperButtons: Array.from(document.querySelectorAll("[data-dimension]")),
+  spawnRadios: Array.from(
+    document.querySelectorAll('input[name="spawn-distribution"]'),
+  ),
 
   helpDialog: document.querySelector("#help-dialog"),
   helpClose: document.querySelector("#help-close"),
@@ -79,6 +100,7 @@ const state = {
   board: createEmptyBoard(4, 4),
   score: 0,
   best: 0,
+  spawnDistribution: DEFAULT_SPAWN_DISTRIBUTION,
   started: false,
   busy: false,
   gameOver: false,
@@ -105,8 +127,9 @@ function init() {
   const lastSize = readLastSize();
   state.rows = lastSize.rows;
   state.cols = lastSize.cols;
+  state.spawnDistribution = readLastSpawnDistribution();
   state.board = createEmptyBoard(state.rows, state.cols);
-  state.best = readBest(state.rows, state.cols);
+  state.best = readBest(state.rows, state.cols, state.spawnDistribution);
 
   applyBoardSize(state.rows, state.cols);
   bindEvents();
@@ -159,13 +182,16 @@ function writeJson(key, value) {
   return storageSet(key, JSON.stringify(value));
 }
 
-function readBest(rows, cols) {
-  const parsed = Number.parseInt(storageGet(bestKey(rows, cols)) ?? "0", 10);
+function readBest(rows, cols, distribution = DEFAULT_SPAWN_DISTRIBUTION) {
+  const parsed = Number.parseInt(
+    storageGet(bestKey(rows, cols, distribution)) ?? "0",
+    10,
+  );
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
-function writeBest(rows, cols, value) {
-  storageSet(bestKey(rows, cols), String(value));
+function writeBest(rows, cols, distribution, value) {
+  storageSet(bestKey(rows, cols, distribution), String(value));
 }
 
 function readLastSize() {
@@ -180,6 +206,14 @@ function persistLastSize() {
   writeJson(LAST_SIZE_KEY, { rows: state.rows, cols: state.cols });
 }
 
+function readLastSpawnDistribution() {
+  return normalizeSpawnDistribution(storageGet(SPAWN_DISTRIBUTION_KEY));
+}
+
+function persistSpawnDistribution() {
+  storageSet(SPAWN_DISTRIBUTION_KEY, state.spawnDistribution);
+}
+
 function persistGame() {
   if (!state.started) return;
   writeJson(SAVE_KEY, {
@@ -188,6 +222,7 @@ function persistGame() {
     cols: state.cols,
     board: state.board.map((row) => row.slice()),
     score: state.score,
+    spawnDistribution: state.spawnDistribution,
     won2048: state.won2048,
     gameOver: state.gameOver,
     moveCount: state.moveCount,
@@ -208,14 +243,17 @@ function restoreGame() {
   const score = Number(saved.score);
   if (!Number.isInteger(score) || score < 0) return false;
 
+  const spawnDistribution = normalizeSpawnDistribution(saved.spawnDistribution);
+
   state.rows = rows;
   state.cols = cols;
   state.board = saved.board.map((row) => row.slice());
   state.score = score;
-  state.best = readBest(rows, cols);
+  state.spawnDistribution = spawnDistribution;
+  state.best = readBest(rows, cols, spawnDistribution);
   if (score > state.best) {
     state.best = score;
-    writeBest(rows, cols, state.best);
+    writeBest(rows, cols, spawnDistribution, state.best);
   }
   state.won2048 = Boolean(saved.won2048);
   state.gameOver = Boolean(saved.gameOver) || isGameOver(state.board);
@@ -444,10 +482,12 @@ async function handleMove(direction) {
   if (state.score > state.best) {
     state.best = state.score;
     state.newRecord = true;
-    writeBest(state.rows, state.cols, state.best);
+    writeBest(state.rows, state.cols, state.spawnDistribution, state.best);
   }
 
-  const spawn = spawnTile(state.board);
+  const spawn = spawnTile(state.board, {
+    distribution: state.spawnDistribution,
+  });
   state.board = spawn.board;
 
   const wonBefore = state.won2048;
@@ -486,7 +526,7 @@ async function handleMove(direction) {
   }
 
   if (recordNow) {
-    setStatus(`新纪录 · 该尺寸最高分 ${formatNumber(state.best)}`, "record");
+    setStatus(`新纪录 · 该设置最高分 ${formatNumber(state.best)}`, "record");
   } else if (outcome.gain > 0) {
     setStatus(
       `合并 +${outcome.gain} · 第 ${state.moveCount} 步 · 当前 ${formatNumber(state.score)} 分`,
@@ -517,7 +557,7 @@ function shakeBoard(direction) {
   window.setTimeout(() => els.board.classList.remove(className), 220);
 }
 
-function beginGame(rows, cols) {
+function beginGame(rows, cols, distribution = state.spawnDistribution) {
   clearTimeout(gameOverTimer);
   if (els.gameOverDialog.open) els.gameOverDialog.close();
 
@@ -525,7 +565,8 @@ function beginGame(rows, cols) {
   state.cols = cols;
   state.board = createEmptyBoard(rows, cols);
   state.score = 0;
-  state.best = readBest(rows, cols);
+  state.spawnDistribution = normalizeSpawnDistribution(distribution);
+  state.best = readBest(rows, cols, state.spawnDistribution);
   state.started = true;
   state.busy = false;
   state.gameOver = false;
@@ -543,8 +584,11 @@ function beginGame(rows, cols) {
   setStatus("游戏开始 · 找到你的第一组合并");
 
   persistLastSize();
+  persistSpawnDistribution();
   persistGame();
-  announce(`新游戏开始，${rows} 行 ${cols} 列，已生成一张 2`);
+  announce(
+    `新游戏开始，${rows} 行 ${cols} 列，新方块${spawnDistributionNames[state.spawnDistribution]}`,
+  );
   window.requestAnimationFrame(fitBoard);
 }
 
@@ -590,9 +634,13 @@ function setStatus(text, mode = "default") {
 
 function updateMeta() {
   const dimensions = `${state.rows} × ${state.cols}`;
+  const distribution =
+    spawnDistributionShortNames[state.spawnDistribution] ??
+    spawnDistributionShortNames[DEFAULT_SPAWN_DISTRIBUTION];
   els.sizePill.textContent = dimensions;
+  els.spawnLabel.textContent = distribution;
   els.boardButtonLabel.textContent = `棋盘 ${dimensions}`;
-  els.bestSizeLabel.textContent = dimensions;
+  els.bestSizeLabel.textContent = `${dimensions} · ${distribution}`;
 }
 
 function announce(message) {
@@ -621,9 +669,13 @@ function openSetupDialog(mode = "settings") {
 
   const rows = state.started ? state.rows : readLastSize().rows;
   const cols = state.started ? state.cols : readLastSize().cols;
+  const distribution = state.started
+    ? state.spawnDistribution
+    : readLastSpawnDistribution();
 
   els.rowsInput.value = String(rows);
   els.colsInput.value = String(cols);
+  setSetupDistribution(distribution);
   els.setupClose.hidden = setupMode === "initial";
   els.setupEyebrow.textContent = setupMode === "initial" ? "准备开始" : "调整棋盘";
   els.setupTitleText.textContent = setupMode === "initial" ? "选择棋盘" : "调整棋盘";
@@ -633,13 +685,27 @@ function openSetupDialog(mode = "settings") {
   els.setupDialog.showModal();
 }
 
+function selectedSetupDistribution() {
+  const checked = els.spawnRadios.find((radio) => radio.checked);
+  return normalizeSpawnDistribution(checked?.value);
+}
+
+function setSetupDistribution(distribution) {
+  const id = normalizeSpawnDistribution(distribution);
+  for (const radio of els.spawnRadios) {
+    radio.checked = radio.value === id;
+  }
+}
+
 function updateSetupPreview() {
   const rows = clampDimension(els.rowsInput.value);
   const cols = clampDimension(els.colsInput.value);
   const total = rows * cols;
 
   els.setupGridSummary.textContent = `${rows} × ${cols} · ${total} 格`;
-  els.setupBestValue.textContent = formatNumber(readBest(rows, cols));
+  els.setupBestValue.textContent = formatNumber(
+    readBest(rows, cols, selectedSetupDistribution()),
+  );
 
   for (const chip of els.presetChips) {
     const preset = Number(chip.dataset.preset);
@@ -674,10 +740,11 @@ function submitSetup(event) {
   event.preventDefault();
   const rows = clampDimension(els.rowsInput.value);
   const cols = clampDimension(els.colsInput.value);
+  const distribution = selectedSetupDistribution();
   els.rowsInput.value = String(rows);
   els.colsInput.value = String(cols);
   if (els.setupDialog.open) els.setupDialog.close();
-  beginGame(rows, cols);
+  beginGame(rows, cols, distribution);
 }
 
 /* --------------------------------------------------------------------------
@@ -697,8 +764,8 @@ function showGameOverDialog() {
   els.finalScore.textContent = formatNumber(state.score);
   els.finalBest.textContent = formatNumber(state.best);
   els.gameOverNote.textContent = state.newRecord
-    ? "刷新了该尺寸的最高分，漂亮。"
-    : "最高分已按棋盘尺寸保存在这台设备上。";
+    ? "刷新了该尺寸与分布下的最高分，漂亮。"
+    : "最高分已按棋盘尺寸和新方块分布保存在这台设备上。";
   els.gameOverDialog.showModal();
 }
 
@@ -797,6 +864,10 @@ function bindEvents() {
   els.colsInput.addEventListener("input", updateSetupPreview);
   els.rowsInput.addEventListener("blur", normalizeSetupInputs);
   els.colsInput.addEventListener("blur", normalizeSetupInputs);
+
+  for (const radio of els.spawnRadios) {
+    radio.addEventListener("change", updateSetupPreview);
+  }
 
   for (const button of els.stepperButtons) {
     button.addEventListener("click", () => {
@@ -925,6 +996,7 @@ Object.defineProperty(window, "__2048", {
         board: state.board.map((row) => row.slice()),
         score: state.score,
         best: state.best,
+        spawnDistribution: state.spawnDistribution,
         gameOver: state.gameOver,
       };
     },

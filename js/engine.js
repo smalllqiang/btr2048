@@ -7,7 +7,7 @@ export const MAX_DIMENSION = 10;
 export const DIRECTIONS = Object.freeze(["up", "down", "left", "right"]);
 
 /**
- * The requested distribution is P(tile = x) ∝ 1 / x. An infinite support cannot
+ * The "inverse" distribution is P(tile = x) ∝ 1 / x. An infinite support cannot
  * be normalised, so the tail is capped at 2048 (the classic win tile).
  */
 export const MAX_SPAWN_VALUE = 2048;
@@ -15,7 +15,44 @@ export const SPAWN_VALUES = Object.freeze(
   Array.from({ length: 11 }, (_, index) => 2 ** (index + 1)),
 );
 export const SPAWN_WEIGHTS = Object.freeze(SPAWN_VALUES.map((value) => 1 / value));
-const TOTAL_SPAWN_WEIGHT = SPAWN_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
+
+/**
+ * Selectable spawn distributions. `inverse` keeps the original 1 / value
+ * weighting; `mostly-two` is the familiar 2048 split of 90% twos and 10% fours.
+ * Values stay ordered so cumulative weight lookup is a simple linear scan.
+ */
+export const SPAWN_DISTRIBUTIONS = Object.freeze({
+  inverse: Object.freeze({
+    id: "inverse",
+    values: SPAWN_VALUES,
+    weights: SPAWN_WEIGHTS,
+  }),
+  "mostly-two": Object.freeze({
+    id: "mostly-two",
+    values: Object.freeze([2, 4]),
+    weights: Object.freeze([0.9, 0.1]),
+  }),
+});
+export const DEFAULT_SPAWN_DISTRIBUTION = "inverse";
+export const SPAWN_DISTRIBUTION_IDS = Object.freeze(Object.keys(SPAWN_DISTRIBUTIONS));
+
+const spawnTotals = new Map(
+  SPAWN_DISTRIBUTION_IDS.map((id) => {
+    const weights = SPAWN_DISTRIBUTIONS[id].weights;
+    return [id, weights.reduce((sum, weight) => sum + weight, 0)];
+  }),
+);
+
+export function isSpawnDistribution(value) {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(SPAWN_DISTRIBUTIONS, value)
+  );
+}
+
+export function normalizeSpawnDistribution(value) {
+  return isSpawnDistribution(value) ? value : DEFAULT_SPAWN_DISTRIBUTION;
+}
 
 export function clampDimension(value) {
   const parsed = Number.parseInt(value, 10);
@@ -75,16 +112,24 @@ export function isValidBoard(board) {
 }
 
 /**
- * Pick a spawn value with probability proportional to 1 / value.
+ * Pick a spawn value from the requested distribution.
  * @param {() => number} random
+ * @param {"inverse"|"mostly-two"} distribution
  */
-export function randomSpawnValue(random = Math.random) {
-  let roll = random() * TOTAL_SPAWN_WEIGHT;
-  for (let index = 0; index < SPAWN_VALUES.length; index += 1) {
-    roll -= SPAWN_WEIGHTS[index];
-    if (roll < 0) return SPAWN_VALUES[index];
+export function randomSpawnValue(
+  random = Math.random,
+  distribution = DEFAULT_SPAWN_DISTRIBUTION,
+) {
+  const id = normalizeSpawnDistribution(distribution);
+  const { values, weights } = SPAWN_DISTRIBUTIONS[id];
+  const total = spawnTotals.get(id) ?? 1;
+  let roll = random() * total;
+
+  for (let index = 0; index < values.length; index += 1) {
+    roll -= weights[index];
+    if (roll < 0) return values[index];
   }
-  return SPAWN_VALUES[SPAWN_VALUES.length - 1];
+  return values[values.length - 1];
 }
 
 /**
@@ -92,15 +137,18 @@ export function randomSpawnValue(random = Math.random) {
  * Returns a fresh board and the spawned tile, or tile: null when full.
  *
  * @param {number[][]} board
- * @param {{ random?: () => number, value?: number }} options
+ * @param {{ random?: () => number, value?: number, distribution?: string }} options
  */
-export function spawnTile(board, { random = Math.random, value } = {}) {
+export function spawnTile(
+  board,
+  { random = Math.random, value, distribution = DEFAULT_SPAWN_DISTRIBUTION } = {},
+) {
   const emptyCells = getEmptyCells(board);
   if (emptyCells.length === 0) {
     return { board: cloneBoard(board), tile: null };
   }
 
-  const spawnedValue = value ?? randomSpawnValue(random);
+  const spawnedValue = value ?? randomSpawnValue(random, distribution);
   const index = Math.min(
     emptyCells.length - 1,
     Math.floor(random() * emptyCells.length),

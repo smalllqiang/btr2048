@@ -1146,6 +1146,111 @@ button:disabled {
   color: var(--paper);
 }
 
+.spawn-fieldset {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.spawn-legend {
+  margin: 0 0 8px;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spawn-options {
+  display: grid;
+  gap: 6px;
+}
+
+.spawn-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.spawn-option__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.spawn-option__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 54px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(244, 238, 227, 0.64);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.spawn-option__input:checked + .spawn-option__body {
+  border-color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 10px 22px -20px rgba(53, 38, 23, 0.85);
+}
+
+.spawn-option__input:focus-visible + .spawn-option__body {
+  outline: 3px solid rgba(217, 87, 44, 0.65);
+  outline-offset: 2px;
+}
+
+.spawn-option__mark {
+  position: relative;
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.spawn-option__input:checked + .spawn-option__body .spawn-option__mark {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3.5px var(--paper);
+}
+
+.spawn-option__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.spawn-option__title {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.spawn-option__desc {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
 .setup-summary {
   display: flex;
   align-items: center;
@@ -1349,6 +1454,10 @@ button:disabled {
     border-color: var(--line-strong);
     background: rgba(244, 238, 227, 0.8);
     color: var(--ink);
+  }
+
+  .spawn-option:hover .spawn-option__body {
+    background: rgba(255, 250, 241, 0.86);
   }
 
   .modal-close:hover {
@@ -1567,6 +1676,19 @@ button:disabled {
   .stepper-input {
     width: 44px;
     font-size: 16px;
+  }
+
+  .spawn-option__body {
+    min-height: 50px;
+    padding: 9px 12px;
+  }
+
+  .spawn-option__title {
+    font-size: 12px;
+  }
+
+  .spawn-option__desc {
+    font-size: 10px;
   }
 
   .rules {

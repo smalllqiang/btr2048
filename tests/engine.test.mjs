@@ -2,14 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DEFAULT_SPAWN_DISTRIBUTION,
+  SPAWN_DISTRIBUTION_IDS,
+  SPAWN_DISTRIBUTIONS,
   SPAWN_VALUES,
   SPAWN_WEIGHTS,
   clampDimension,
   createEmptyBoard,
   hasMoves,
   isGameOver,
+  isSpawnDistribution,
   isValidBoard,
   move,
+  normalizeSpawnDistribution,
   randomSpawnValue,
   spawnTile,
 } from "../js/engine.js";
@@ -179,6 +184,47 @@ test("randomSpawnValue follows the configured cumulative weights", () => {
   for (const [roll, expected] of samples) {
     assert.equal(randomSpawnValue(() => roll), expected);
   }
+});
+
+test("the mostly-two distribution only spawns 2 (90%) and 4 (10%)", () => {
+  const distribution = SPAWN_DISTRIBUTIONS["mostly-two"];
+  assert.deepEqual(distribution.values, [2, 4]);
+  assert.deepEqual(distribution.weights, [0.9, 0.1]);
+
+  const samples = [
+    [0, 2],
+    [0.4999, 2],
+    [0.899999, 2],
+    [0.9, 4],
+    [0.999999, 4],
+  ];
+
+  for (const [roll, expected] of samples) {
+    assert.equal(randomSpawnValue(() => roll, "mostly-two"), expected);
+  }
+});
+
+test("spawnTile honours the requested distribution", () => {
+  const rolls = [0.95, 0];
+  let cursor = 0;
+  const result = spawnTile(createEmptyBoard(2, 2), {
+    random: () => rolls[cursor++],
+    distribution: "mostly-two",
+  });
+
+  assert.equal(result.tile?.value, 4);
+  assert.deepEqual(result.tile, { row: 0, col: 0, value: 4 });
+});
+
+test("unknown distributions fall back to the default", () => {
+  assert.equal(DEFAULT_SPAWN_DISTRIBUTION, "inverse");
+  assert.deepEqual(SPAWN_DISTRIBUTION_IDS, ["inverse", "mostly-two"]);
+  assert.equal(isSpawnDistribution("mostly-two"), true);
+  assert.equal(isSpawnDistribution("inverse"), true);
+  assert.equal(isSpawnDistribution("nope"), false);
+  assert.equal(normalizeSpawnDistribution("nope"), "inverse");
+  assert.equal(normalizeSpawnDistribution(null), "inverse");
+  assert.equal(normalizeSpawnDistribution("mostly-two"), "mostly-two");
 });
 
 test("hasMoves recognises empty cells, neighbours, and dead boards", () => {

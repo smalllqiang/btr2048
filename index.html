@@ -9,7 +9,7 @@
     <title>2048 · 合并方块</title>
     <meta
       name="description"
-      content="经典 2048 数字合并游戏。自由选择棋盘尺寸，滑动合并相同数字，把最高分留在这台设备上。支持安装与离线游玩。"
+      content="经典 2048 数字合并游戏。自由选择棋盘尺寸与新方块分布，滑动合并相同数字，把最高分留在这台设备上。支持安装与离线游玩。"
     />
     <meta name="theme-color" content="#f4eee3" />
     <meta name="color-scheme" content="light" />
@@ -123,7 +123,7 @@
         <section class="game" aria-label="游戏区域">
           <div class="game-meta">
             <span class="size-pill" id="size-pill">4 × 4</span>
-            <span class="probability-note">新方块按 <b>1/大小</b> 生成</span>
+            <span class="probability-note">生成：<b id="spawn-label">1/大小</b></span>
           </div>
 
           <div class="board-shell" id="board-shell">
@@ -230,9 +230,47 @@
             <button class="preset-chip" type="button" data-preset="6">6 × 6</button>
           </div>
 
+          <fieldset class="spawn-fieldset">
+            <legend class="spawn-legend">新方块分布</legend>
+            <div class="spawn-options">
+              <label class="spawn-option">
+                <input
+                  class="spawn-option__input"
+                  type="radio"
+                  name="spawn-distribution"
+                  value="mostly-two"
+                />
+                <span class="spawn-option__body">
+                  <span class="spawn-option__mark" aria-hidden="true"></span>
+                  <span class="spawn-option__text">
+                    <span class="spawn-option__title">90% 2 · 10% 4</span>
+                    <span class="spawn-option__desc">经典节奏，只生成 2 和 4</span>
+                  </span>
+                </span>
+              </label>
+
+              <label class="spawn-option">
+                <input
+                  class="spawn-option__input"
+                  type="radio"
+                  name="spawn-distribution"
+                  value="inverse"
+                  checked
+                />
+                <span class="spawn-option__body">
+                  <span class="spawn-option__mark" aria-hidden="true"></span>
+                  <span class="spawn-option__text">
+                    <span class="spawn-option__title">按 1 / 大小加权</span>
+                    <span class="spawn-option__desc">2 约占 50%，4 约占 25%，最大生成 2048</span>
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
           <div class="setup-summary">
             <span class="setup-summary-grid" id="setup-grid-summary">4 × 4 · 16 格</span>
-            <span class="setup-best">该尺寸最高分 <b id="setup-best-value">0</b></span>
+            <span class="setup-best">该设置最高分 <b id="setup-best-value">0</b></span>
           </div>
 
           <button class="button button--primary button--wide" id="start-game-button" type="submit">
@@ -244,7 +282,7 @@
         </form>
 
         <p class="modal-note">
-          初始会生成一张 <b>2</b>。之后的新方块按 1/大小 加权生成：2 约占 50%，4 约占 25%，8 约占 12.5%……最大为 2048。
+          初始会生成一张 <b>2</b>。之后每步按所选分布生成新方块：<b>90% 2 / 10% 4</b> 只会出现 2 和 4；<b>1/大小</b> 分布中 2 约占 50%，4 约占 25%，最大为 2048。最高分按棋盘尺寸和分布分别记录。
         </p>
       </div>
     </dialog>
@@ -279,7 +317,7 @@
             <span class="rule-number">03</span>
             <div>
               <h3>每次移动生成新方块</h3>
-              <p>新方块大小按 1/大小 的权重抽取，2 最常见，2048 是上限。</p>
+              <p>开局前可以选择分布：90% 生成 2、10% 生成 4，或按 1/大小 加权；后者 2 最常见，2048 为上限。</p>
             </div>
           </li>
           <li>
