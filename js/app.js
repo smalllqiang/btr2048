@@ -16,8 +16,8 @@ const LAST_SIZE_KEY = `${STORAGE_PREFIX}.last-size`;
 const SPAWN_DISTRIBUTION_KEY = `${STORAGE_PREFIX}.spawn-distribution`;
 const THEME_KEY = `${STORAGE_PREFIX}.theme`;
 const THEME_COLORS = {
-  light: "#f4eee3",
-  dark: "#14100c",
+  light: "#ffffff",
+  dark: "#000000",
 };
 const bestKey = (rows, cols, distribution) => {
   const id = normalizeSpawnDistribution(distribution);
@@ -54,19 +54,20 @@ const els = {
   boardGhosts: document.querySelector("#board-ghosts"),
   boardFooter: document.querySelector(".board-footer"),
   boardStatus: document.querySelector("#board-status"),
-  sizePill: document.querySelector("#size-pill"),
+  sizeLabel: document.querySelector("#size-label"),
   spawnLabel: document.querySelector("#spawn-label"),
   scoreValue: document.querySelector("#score-value"),
-  scoreGainLayer: document.querySelector("#score-gain-layer"),
   bestCard: document.querySelector("#best-card"),
   bestValue: document.querySelector("#best-value"),
   bestSizeLabel: document.querySelector("#best-size-label"),
   newGameButton: document.querySelector("#new-game-button"),
   boardButton: document.querySelector("#board-button"),
   boardButtonLabel: document.querySelector("#board-button-label"),
-  helpButton: document.querySelector("#help-button"),
   themeToggle: document.querySelector("#theme-toggle"),
   themeColorMeta: document.querySelector('meta[name="theme-color"]'),
+  statusBarMeta: document.querySelector(
+    'meta[name="apple-mobile-web-app-status-bar-style"]',
+  ),
   installButton: document.querySelector("#install-button"),
   announcer: document.querySelector("#announcer"),
   toast: document.querySelector("#toast"),
@@ -86,10 +87,6 @@ const els = {
   spawnRadios: Array.from(
     document.querySelectorAll('input[name="spawn-distribution"]'),
   ),
-
-  helpDialog: document.querySelector("#help-dialog"),
-  helpClose: document.querySelector("#help-close"),
-  helpOkButton: document.querySelector("#help-ok-button"),
 
   gameOverDialog: document.querySelector("#game-over-dialog"),
   gameOverClose: document.querySelector("#game-over-close"),
@@ -302,13 +299,15 @@ function applyTheme(theme, { persist = false } = {}) {
   const next = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = next;
   els.themeColorMeta?.setAttribute("content", THEME_COLORS[next]);
+  els.statusBarMeta?.setAttribute(
+    "content",
+    next === "dark" ? "black" : "default",
+  );
 
   if (els.themeToggle) {
     const isDark = next === "dark";
-    const label = isDark ? "切换到日间模式" : "切换到夜间模式";
     els.themeToggle.setAttribute("aria-pressed", String(isDark));
-    els.themeToggle.setAttribute("aria-label", label);
-    els.themeToggle.title = label;
+    els.themeToggle.title = isDark ? "切换到日间模式" : "切换到夜间模式";
   }
 
   if (persist) storageSet(THEME_KEY, next);
@@ -319,10 +318,12 @@ function initTheme() {
   applyTheme(stored ?? (prefersDarkTheme.matches ? "dark" : "light"));
 
   // Until the player picks a theme explicitly, keep following the system.
-  prefersDarkTheme.addEventListener("change", (event) => {
-    if (readStoredTheme()) return;
-    applyTheme(event.matches ? "dark" : "light");
-  });
+  if (typeof prefersDarkTheme.addEventListener === "function") {
+    prefersDarkTheme.addEventListener("change", (event) => {
+      if (readStoredTheme()) return;
+      applyTheme(event.matches ? "dark" : "light");
+    });
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -381,15 +382,12 @@ function fitBoard() {
   const cellWidth = width / state.cols;
   const cellHeight = height / state.rows;
   const cell = Math.min(cellWidth, cellHeight);
-  const gap = Math.max(3.5, Math.min(11, cell * 0.09));
-  const tileFont = Math.max(9, Math.min(54, cell * 0.38));
-  const cellRadius = Math.max(5, Math.min(22, cell * 0.12));
-  const boardRadius = Math.max(14, Math.min(27, Math.min(width, height) * 0.06));
+  // Thin grey rules are part of the paper look; keep them hairline-thin.
+  const gap = Math.max(2, Math.min(3, Math.round(cell * 0.024)));
+  const tileFont = Math.max(9, Math.min(58, cell * 0.4));
 
   els.board.style.setProperty("--gap", `${gap}px`);
   els.board.style.setProperty("--tile-font", `${tileFont}px`);
-  els.board.style.setProperty("--cell-radius", `${cellRadius}px`);
-  els.board.style.setProperty("--radius-board", `${boardRadius}px`);
 }
 
 function renderTiles({ newTile = null, merges = [] } = {}) {
@@ -473,11 +471,8 @@ function animateMove(plan) {
     const toTransform = `translate(${step.to.col * 100}%, ${step.to.row * 100}%)`;
     const animation = ghost.animate(
       [
-        { transform: fromTransform, opacity: 1 },
-        {
-          transform: toTransform,
-          opacity: step.merged ? 0.32 : 1,
-        },
+        { transform: fromTransform },
+        { transform: toTransform },
       ],
       {
         duration: 118,
@@ -515,7 +510,6 @@ async function handleMove(direction) {
 
   const outcome = move(state.board, direction);
   if (!outcome.moved) {
-    shakeBoard(direction);
     setStatus("这个方向无法移动 · 换一个方向试试");
     announce(`向${directionLabels[direction]}无法移动`);
     return;
@@ -545,8 +539,7 @@ async function handleMove(direction) {
   }
   state.gameOver = isGameOver(state.board);
 
-  updateScores({ gain: outcome.gain, animate: !prefersReducedMotion.matches });
-  if (outcome.gain > 0) floatScoreGain(outcome.gain);
+  updateScores();
 
   const recordNow = state.score > previousBest;
   announce(
@@ -591,21 +584,6 @@ function canPlay() {
   return true;
 }
 
-function shakeBoard(direction) {
-  if (prefersReducedMotion.matches) return;
-  const className = `shake-${direction}`;
-  els.board.classList.remove(
-    "shake-up",
-    "shake-down",
-    "shake-left",
-    "shake-right",
-  );
-  // Force a style flush so repeated invalid moves restart the animation.
-  void els.board.offsetWidth;
-  els.board.classList.add(className);
-  window.setTimeout(() => els.board.classList.remove(className), 220);
-}
-
 function beginGame(rows, cols, distribution = state.spawnDistribution) {
   clearTimeout(gameOverTimer);
   if (els.gameOverDialog.open) els.gameOverDialog.close();
@@ -645,34 +623,15 @@ function beginGame(rows, cols, distribution = state.spawnDistribution) {
    Score and status
    -------------------------------------------------------------------------- */
 
-function updateScores({ gain = 0, animate = false } = {}) {
+function updateScores() {
   els.scoreValue.textContent = formatNumber(state.score);
   els.bestValue.textContent = formatNumber(state.best);
-
-  if (animate && gain > 0) {
-    els.scoreValue.animate(
-      [
-        { transform: "scale(1)" },
-        { transform: "scale(1.16)" },
-        { transform: "scale(1)" },
-      ],
-      { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" },
-    );
-  }
 
   if (state.newRecord) {
     els.bestCard.classList.add("is-record");
   } else {
     els.bestCard.classList.remove("is-record");
   }
-}
-
-function floatScoreGain(gain) {
-  const chip = document.createElement("span");
-  chip.className = "score-gain";
-  chip.textContent = `+${formatNumber(gain)}`;
-  els.scoreGainLayer.appendChild(chip);
-  window.setTimeout(() => chip.remove(), 900);
 }
 
 function setStatus(text, mode = "default") {
@@ -686,7 +645,7 @@ function updateMeta() {
   const distribution =
     spawnDistributionShortNames[state.spawnDistribution] ??
     spawnDistributionShortNames[DEFAULT_SPAWN_DISTRIBUTION];
-  els.sizePill.textContent = dimensions;
+  els.sizeLabel.textContent = dimensions;
   els.spawnLabel.textContent = distribution;
   els.boardButtonLabel.textContent = `棋盘 ${dimensions}`;
   els.bestSizeLabel.textContent = `${dimensions} · ${distribution}`;
@@ -758,7 +717,9 @@ function updateSetupPreview() {
 
   for (const chip of els.presetChips) {
     const preset = Number(chip.dataset.preset);
-    chip.classList.toggle("is-active", rows === preset && cols === preset);
+    const active = rows === preset && cols === preset;
+    chip.classList.toggle("is-active", active);
+    chip.setAttribute("aria-pressed", String(active));
   }
 
   for (const button of els.stepperButtons) {
@@ -902,14 +863,6 @@ function bindEvents() {
     announce(next === "dark" ? "已切换到夜间模式" : "已切换到日间模式");
   });
 
-  els.helpButton.addEventListener("click", () => {
-    if (state.busy) return;
-    if (!els.helpDialog.open) els.helpDialog.showModal();
-  });
-
-  els.helpClose.addEventListener("click", () => els.helpDialog.close());
-  els.helpOkButton.addEventListener("click", () => els.helpDialog.close());
-
   els.setupClose.addEventListener("click", () => {
     if (setupMode === "settings") els.setupDialog.close();
   });
@@ -950,10 +903,6 @@ function bindEvents() {
     if (event.target === els.setupDialog && setupMode === "settings") {
       els.setupDialog.close();
     }
-  });
-
-  els.helpDialog.addEventListener("click", (event) => {
-    if (event.target === els.helpDialog) els.helpDialog.close();
   });
 
   els.gameOverClose.addEventListener("click", () => els.gameOverDialog.close());

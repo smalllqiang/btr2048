@@ -54,7 +54,7 @@ UI、Service Worker 和 Cloudflare 行为不在这组单元测试内，发布前
 2. 如果改动会影响前端缓存内容，提升 `sw.js` 中的 `CACHE_NAME`。
 3. 执行 `npm test`。
 4. 执行 `npm run cf:dry-run` 检查构建和 Wrangler 配置。
-5. 本地执行 `npm start`，至少验证一次开始游戏、移动、刷新恢复和明暗主题切换。
+5. 本地执行 `npm start`，至少验证一次开始游戏、移动、刷新恢复、明暗主题切换和弹窗打开/关闭。
 6. 提交 Git（建议），保证线上版本能对应到代码版本。
 7. 执行 `npm run cf:deploy`。
 8. 按“线上验证”检查自定义域名和 PWA。
@@ -159,10 +159,11 @@ curl -I https://2048.game.slq.moe/manifest.webmanifest
 
 1. 打开 <https://2048.game.slq.moe/>，开始新游戏并移动几步。
 2. 刷新页面，确认本地最高分和当前对局恢复。
-3. DevTools → Application → Manifest，确认无安装错误。
-4. Application → Service Workers，确认状态为 activated。
-5. 勾选 Network 的 Offline，刷新，确认仍能进入游戏。
-6. 已安装的 PWA 应能接收新版 Service Worker；必要时关闭并重新打开应用。
+3. 切换一次日间/夜间主题，刷新页面确认选择被记住。
+4. DevTools → Application → Manifest，确认无安装错误。
+5. Application → Service Workers，确认状态为 activated。
+6. 勾选 Network 的 Offline，刷新，确认仍能进入游戏。
+7. 已安装的 PWA 应能接收新版 Service Worker；必要时关闭并重新打开应用。
 
 ## 回滚
 

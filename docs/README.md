@@ -19,7 +19,7 @@
 文档解释设计和约定，不替代源码：
 
 - 游戏规则：[`js/engine.js`](../js/engine.js)
-- 界面、输入、存档和安装：[`js/app.js`](../js/app.js)
+- 界面、输入、主题、存档和安装：[`js/app.js`](../js/app.js)
 - 离线缓存策略：[`sw.js`](../sw.js)
 - 构建白名单：[`scripts/build-static.mjs`](../scripts/build-static.mjs)
 - Cloudflare 部署配置：[`wrangler.jsonc`](../wrangler.jsonc)
