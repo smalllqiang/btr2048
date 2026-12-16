@@ -55,21 +55,18 @@
   --tile-32-ink: #ffffff;
   --tile-64-bg: #6e6e6e;
   --tile-64-ink: #ffffff;
-  --tile-128-bg: #4f4f4f;
+  --tile-128-bg: #545454;
   --tile-128-ink: #ffffff;
-  --tile-256-bg: #333333;
+  --tile-256-bg: #3a3a3a;
   --tile-256-ink: #ffffff;
-  --tile-512-bg: #1a1a1a;
+  --tile-512-bg: #222222;
   --tile-512-ink: #ffffff;
-  --tile-1024-bg: #000000;
+  --tile-1024-bg: #101010;
   --tile-1024-ink: #ffffff;
   --tile-2048-bg: #000000;
   --tile-2048-ink: #ffffff;
-  --tile-frame: #ffffff;
-  --tile-outline: #888888;
   --tile-super-bg: #000000;
   --tile-super-ink: #ffffff;
-  --tile-super-frame: #ffffff;
 
   /* Type */
   --font-ui: "Maple Mono CN", "Noto Sans CJK SC", "PingFang SC",
@@ -108,21 +105,18 @@
   --tile-32-ink: #000000;
   --tile-64-bg: #919191;
   --tile-64-ink: #000000;
-  --tile-128-bg: #b0b0b0;
+  --tile-128-bg: #ababab;
   --tile-128-ink: #000000;
-  --tile-256-bg: #cccccc;
+  --tile-256-bg: #c5c5c5;
   --tile-256-ink: #000000;
-  --tile-512-bg: #e5e5e5;
+  --tile-512-bg: #dddddd;
   --tile-512-ink: #000000;
-  --tile-1024-bg: #ffffff;
+  --tile-1024-bg: #efefef;
   --tile-1024-ink: #000000;
   --tile-2048-bg: #ffffff;
   --tile-2048-ink: #000000;
-  --tile-frame: #000000;
-  --tile-outline: #888888;
   --tile-super-bg: #ffffff;
   --tile-super-ink: #000000;
-  --tile-super-frame: #000000;
 }
 
 *,
@@ -625,9 +619,10 @@ button:disabled {
   font-size: calc(var(--tile-font) * 0.46);
 }
 
-/* Ink-density ladder: every tile is a flat block of ink on paper. */
+/* Ink-density ladder: every tile is a flat block of ink on paper.
+   Weight grows strictly with value from 2 to 2048, then stays at maximum ink.
+   No value gets a frame, outline or other per-value marker. */
 .tile[data-value="2"] .tile__face {
-  border: 2px solid var(--line-strong);
   background: var(--tile-2-bg);
   color: var(--tile-2-ink);
 }
@@ -678,15 +673,11 @@ button:disabled {
 }
 
 .tile[data-value="2048"] .tile__face {
-  border: 3px solid var(--tile-frame);
-  outline: 3px solid var(--tile-outline);
-  outline-offset: -6px;
   background: var(--tile-2048-bg);
   color: var(--tile-2048-ink);
 }
 
 .tile.is-super .tile__face {
-  border: 3px solid var(--tile-super-frame);
   background: var(--tile-super-bg);
   color: var(--tile-super-ink);
 }
