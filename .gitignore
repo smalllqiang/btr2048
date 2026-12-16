@@ -14,3 +14,5 @@ dist/
 .npm-logs/
 .chrome-*/
 .screens*/
+.fonts-tmp/
+.fonts-chars.txt

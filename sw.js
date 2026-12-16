@@ -1,9 +1,11 @@
-const CACHE_NAME = "btr2048-v7";
+const CACHE_NAME = "btr2048-v8";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./fonts/maple-mono-cn-400.woff2",
+  "./fonts/maple-mono-cn-700.woff2",
   "./js/app.js",
   "./js/engine.js",
   "./manifest.webmanifest",

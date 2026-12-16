@@ -71,8 +71,11 @@ UI、Service Worker 和 Cloudflare 行为不在这组单元测试内，发布前
 - `js/app.js`
 - `js/engine.js`
 - `manifest.webmanifest`
-- `icons/`、`screenshots/`
+- `fonts/`、`icons/`、`screenshots/`
 - `sw.js` 的预缓存清单
+
+字体子集只包含当前文案用到的字符；新增界面文案后，如果要让新字符也使用
+Maple Mono CN，按 [`fonts/README.md`](../fonts/README.md) 重新生成子集。
 
 `sw.js` 本身会被浏览器重新检查，但已安装用户的应用资源来自 Cache Storage。版本号
 不变时，新安装的 Service Worker 会继续复用同名缓存，旧文件也可能残留。提升版本号

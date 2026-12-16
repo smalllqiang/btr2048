@@ -6,6 +6,25 @@
    Night mode inverts the same system: black paper, white ink, same rules.
    ========================================================================== */
 
+/* Maple Mono CN (OFL-1.1), subset to the characters this UI uses.
+   Source: https://github.com/subframe7536/maple-font (v7.9) */
+
+@font-face {
+  font-family: "Maple Mono CN";
+  src: url("./fonts/maple-mono-cn-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Maple Mono CN";
+  src: url("./fonts/maple-mono-cn-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
 
@@ -53,10 +72,9 @@
   --tile-super-frame: #ffffff;
 
   /* Type */
-  --font-ui: "Noto Sans", "Noto Sans CJK SC", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-  --font-reading: "Noto Serif", "Noto Serif CJK SC", "Songti SC",
-    "Times New Roman", SimSun, Georgia, serif;
+  --font-ui: "Maple Mono CN", "Noto Sans CJK SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", ui-monospace, monospace;
+  --font-reading: var(--font-ui);
 
   /* Metrics */
   --page-padding: clamp(16px, 3.8vw, 40px);

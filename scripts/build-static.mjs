@@ -15,7 +15,7 @@ const FILES = [
   "cloudflare/_headers",
 ];
 
-const DIRECTORIES = ["icons", "screenshots"];
+const DIRECTORIES = ["fonts", "icons", "screenshots"];
 
 async function assertFile(path) {
   const info = await stat(path);
