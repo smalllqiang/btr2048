@@ -15,6 +15,7 @@ const SAVE_KEY = `${STORAGE_PREFIX}.save`;
 const LAST_SIZE_KEY = `${STORAGE_PREFIX}.last-size`;
 const SPAWN_DISTRIBUTION_KEY = `${STORAGE_PREFIX}.spawn-distribution`;
 const THEME_KEY = `${STORAGE_PREFIX}.theme`;
+const DIGIT_STYLE_KEY = `${STORAGE_PREFIX}.digit-style`;
 const THEME_COLORS = {
   light: "#ffffff",
   dark: "#000000",
@@ -63,6 +64,7 @@ const els = {
   newGameButton: document.querySelector("#new-game-button"),
   boardButton: document.querySelector("#board-button"),
   boardButtonLabel: document.querySelector("#board-button-label"),
+  digitStyleToggle: document.querySelector("#digit-style-toggle"),
   themeToggle: document.querySelector("#theme-toggle"),
   themeColorMeta: document.querySelector('meta[name="theme-color"]'),
   statusBarMeta: document.querySelector(
@@ -105,6 +107,7 @@ const state = {
   score: 0,
   best: 0,
   spawnDistribution: DEFAULT_SPAWN_DISTRIBUTION,
+  digitStyle: "decimal",
   started: false,
   busy: false,
   gameOver: false,
@@ -130,6 +133,7 @@ init();
 
 function init() {
   initTheme();
+  applyDigitStyle(readStoredDigitStyle(), { render: false });
   const lastSize = readLastSize();
   state.rows = lastSize.rows;
   state.cols = lastSize.cols;
@@ -327,6 +331,33 @@ function initTheme() {
 }
 
 /* --------------------------------------------------------------------------
+   Digit style
+   -------------------------------------------------------------------------- */
+
+function readStoredDigitStyle() {
+  return storageGet(DIGIT_STYLE_KEY) === "exponent" ? "exponent" : "decimal";
+}
+
+function applyDigitStyle(style, { persist = false, render = true } = {}) {
+  const next = style === "exponent" ? "exponent" : "decimal";
+  state.digitStyle = next;
+
+  if (els.digitStyleToggle) {
+    const isExponent = next === "exponent";
+    els.digitStyleToggle.setAttribute("aria-pressed", String(isExponent));
+    els.digitStyleToggle.title = isExponent ? "切换为 2 4 8 16" : "切换为 1 2 3 4";
+  }
+
+  if (persist) storageSet(DIGIT_STYLE_KEY, next);
+  // While a move is animating, the final render picks up the new style.
+  if (render && !state.busy) renderTiles();
+}
+
+function tileDisplayValue(value) {
+  return state.digitStyle === "exponent" ? Math.log2(value) : value;
+}
+
+/* --------------------------------------------------------------------------
    Layout and board rendering
    -------------------------------------------------------------------------- */
 
@@ -401,6 +432,7 @@ function renderTiles({ newTile = null, merges = [] } = {}) {
       const value = state.board[row][col];
       if (value === 0) continue;
 
+      const displayValue = tileDisplayValue(value);
       const tile = document.createElement("div");
       tile.className = "tile";
       tile.dataset.value = String(value);
@@ -412,7 +444,9 @@ function renderTiles({ newTile = null, merges = [] } = {}) {
       tile.setAttribute("role", "img");
       tile.setAttribute(
         "aria-label",
-        `数字 ${value}，第 ${row + 1} 行第 ${col + 1} 列`,
+        state.digitStyle === "exponent"
+          ? `数字 ${displayValue} (${value})，第 ${row + 1} 行第 ${col + 1} 列`
+          : `数字 ${value}，第 ${row + 1} 行第 ${col + 1} 列`,
       );
 
       if (value > 2048) tile.classList.add("is-super");
@@ -424,8 +458,8 @@ function renderTiles({ newTile = null, merges = [] } = {}) {
 
       const face = document.createElement("div");
       face.className = "tile__face";
-      face.dataset.digits = String(String(value).length);
-      face.textContent = String(value);
+      face.dataset.digits = String(String(displayValue).length);
+      face.textContent = String(displayValue);
       tile.appendChild(face);
       fragment.appendChild(tile);
     }
@@ -857,6 +891,14 @@ function bindEvents() {
     openSetupDialog("settings");
   });
 
+  els.digitStyleToggle.addEventListener("click", () => {
+    const next = state.digitStyle === "exponent" ? "decimal" : "exponent";
+    applyDigitStyle(next, { persist: true });
+    announce(
+      `已切换到数字样式：${next === "exponent" ? "1 2 3 4" : "2 4 8 16"}`,
+    );
+  });
+
   els.themeToggle.addEventListener("click", () => {
     const next = currentTheme() === "dark" ? "light" : "dark";
     applyTheme(next, { persist: true });
@@ -1001,6 +1043,7 @@ Object.defineProperty(window, "__2048", {
         score: state.score,
         best: state.best,
         spawnDistribution: state.spawnDistribution,
+        digitStyle: state.digitStyle,
         gameOver: state.gameOver,
       };
     },

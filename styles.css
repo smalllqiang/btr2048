@@ -260,6 +260,23 @@ button:disabled {
   height: 18px;
 }
 
+.digit-style-toggle {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.digit-style-toggle sup {
+  font-size: 0.62em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.digit-style-toggle[aria-pressed="true"] {
+  background: var(--inverse-fill);
+  color: var(--inverse-ink);
+}
+
 .theme-icon--sun {
   display: none;
 }
